@@ -85,7 +85,14 @@ const Index = () => {
   return (
     <div className="flex h-screen bg-background">
       {/* Sidebar */}
-      <Sidebar />
+      <Sidebar onSearch={(query) => {
+        setSearchQuery(query);
+        if (query) {
+          handleSearch(query);
+        } else {
+          setShowSearch(false);
+        }
+      }} />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col">

@@ -16,7 +16,7 @@ interface Playlist {
   description: string | null;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
+export const Sidebar: React.FC<SidebarProps & { onSearch?: (query: string) => void }> = ({ className, onSearch }) => {
   const { user, signOut } = useAuth();
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [playlistDialogOpen, setPlaylistDialogOpen] = useState(false);
@@ -51,9 +51,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const handleSignOut = async () => {
     await signOut();
   };
+  const handleSearchClick = () => {
+    if (onSearch) {
+      onSearch('');
+    }
+  };
+
   const mainNavItems = [
-    { icon: Home, label: "Home", href: "/" },
-    { icon: Search, label: "Search", href: "/search" },
+    { icon: Home, label: "Home", action: () => window.location.reload() },
+    { icon: Search, label: "Search", action: handleSearchClick },
     { icon: Library, label: "Your Library", href: "/library" },
   ];
 
@@ -87,6 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
               key={item.label}
               variant="ghost"
               className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-muted"
+              onClick={item.action}
             >
               <item.icon className="w-5 h-5" />
               {item.label}

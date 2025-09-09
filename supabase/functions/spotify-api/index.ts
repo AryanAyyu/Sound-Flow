@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const SPOTIFY_CLIENT_ID = '74531032e47a4a35b0326081be86f5ca'
+    const SPOTIFY_CLIENT_ID = '5e05d810221b47428932aa1fb17c99db'
     const SPOTIFY_CLIENT_SECRET = Deno.env.get('SPOTIFY_CLIENT_SECRET')
 
     if (!SPOTIFY_CLIENT_SECRET) {

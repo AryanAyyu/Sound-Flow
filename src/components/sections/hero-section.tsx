@@ -32,10 +32,20 @@ export const HeroSection: React.FC = () => {
           </div>
           
           <div className="flex gap-4">
-            <Button variant="hero" size="lg" className="text-lg px-8">
+            <Button 
+              variant="hero" 
+              size="lg" 
+              className="text-lg px-8"
+              onClick={() => window.scrollTo({ top: window.innerHeight, behavior: 'smooth' })}
+            >
               Start listening
             </Button>
-            <Button variant="outline" size="lg" className="text-lg px-8">
+            <Button 
+              variant="outline" 
+              size="lg" 
+              className="text-lg px-8"
+              onClick={() => window.open('https://spotify.com', '_blank')}
+            >
               Learn more
             </Button>
           </div>
