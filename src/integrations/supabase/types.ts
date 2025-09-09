@@ -22,9 +22,9 @@ export type Database = {
           id: string
           playlist_id: string
           position: number
+          song_id: string
           thumbnail_url: string | null
           title: string
-          youtube_id: string
         }
         Insert: {
           added_at?: string
@@ -33,9 +33,9 @@ export type Database = {
           id?: string
           playlist_id: string
           position?: number
+          song_id: string
           thumbnail_url?: string | null
           title: string
-          youtube_id: string
         }
         Update: {
           added_at?: string
@@ -44,9 +44,9 @@ export type Database = {
           id?: string
           playlist_id?: string
           position?: number
+          song_id?: string
           thumbnail_url?: string | null
           title?: string
-          youtube_id?: string
         }
         Relationships: [
           {

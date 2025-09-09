@@ -1,26 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/auth-context';
+import React, { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent } from "@/components/ui/card";
+import { Plus, Music } from "lucide-react";
 import { SpotifyTrack } from '@/services/spotify-api';
-import { Loader2, Plus } from 'lucide-react';
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/hooks/use-toast";
 
 interface Playlist {
   id: string;
   name: string;
   description: string | null;
-  is_public: boolean;
+  cover_image_url: string | null;
 }
 
 interface PlaylistDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  track?: SpotifyTrack;
+  track?: SpotifyTrack | null;
   onPlaylistCreated?: () => void;
 }
 
@@ -32,81 +33,69 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
 }) => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [newPlaylistName, setNewPlaylistName] = useState("");
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [newPlaylistName, setNewPlaylistName] = useState('');
-  const [newPlaylistDescription, setNewPlaylistDescription] = useState('');
 
   useEffect(() => {
     if (open && user) {
-      fetchPlaylists();
+      fetchUserPlaylists();
     }
   }, [open, user]);
 
-  const fetchPlaylists = async () => {
+  const fetchUserPlaylists = async () => {
     if (!user) return;
 
     try {
       const { data, error } = await supabase
-        .from('playlists')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+        .from("playlists")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       setPlaylists(data || []);
     } catch (error) {
-      console.error('Error fetching playlists:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to load playlists',
-        variant: 'destructive',
-      });
+      console.error("Error fetching playlists:", error);
     }
   };
 
-  const createPlaylist = async () => {
+  const createNewPlaylist = async () => {
     if (!user || !newPlaylistName.trim()) return;
 
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from('playlists')
+        .from("playlists")
         .insert({
-          user_id: user.id,
           name: newPlaylistName.trim(),
-          description: newPlaylistDescription.trim() || null,
-          is_public: false,
+          user_id: user.id,
         })
         .select()
         .single();
 
       if (error) throw error;
 
-      setPlaylists(prev => [data, ...prev]);
-      setNewPlaylistName('');
-      setNewPlaylistDescription('');
-      setShowCreateForm(false);
-
-      // Notify parent component to refresh
-      onPlaylistCreated?.();
-
       toast({
-        title: 'Success',
-        description: 'Playlist created successfully',
+        title: "Success",
+        description: "Playlist created successfully!",
       });
 
+      setNewPlaylistName("");
+      setPlaylists([data, ...playlists]);
+      
       // If we have a track, add it to the new playlist
       if (track) {
-        addTrackToPlaylist(data.id);
+        await addTrackToPlaylist(data.id);
       }
+
+      onPlaylistCreated?.();
     } catch (error) {
-      console.error('Error creating playlist:', error);
+      console.error("Error creating playlist:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to create playlist',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to create playlist",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -124,7 +113,7 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
         .select('id')
         .eq('playlist_id', playlistId)
         .eq('song_id', track.id)
-        .single();
+        .maybeSingle();
 
       if (existing) {
         toast({
@@ -141,8 +130,8 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
           song_id: track.id,
           title: track.name,
           artist: track.artists.map(a => a.name).join(', '),
-          thumbnail: track.album.images[0]?.url || '',
-          duration: Math.floor(track.duration_ms / 1000).toString(),
+          thumbnail_url: track.album.images[0]?.url || '',
+          duration: Math.floor(track.duration_ms / 1000),
         });
 
       if (error) throw error;
@@ -174,82 +163,68 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {!showCreateForm ? (
-            <>
+        <Tabs defaultValue="existing" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="existing">Existing Playlists</TabsTrigger>
+            <TabsTrigger value="new">Create New</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="existing" className="space-y-4 mt-4">
+            {playlists.length === 0 ? (
+              <div className="text-center py-8">
+                <Music className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                <p className="text-sm text-muted-foreground">
+                  No playlists yet. Create your first playlist!
+                </p>
+              </div>
+            ) : (
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {playlists.map((playlist) => (
-                  <Button
+                  <Card
                     key={playlist.id}
-                    variant="ghost"
-                    className="w-full justify-start h-auto p-3"
+                    className="cursor-pointer hover:bg-muted/50 transition-colors"
                     onClick={() => track && addTrackToPlaylist(playlist.id)}
-                    disabled={loading}
                   >
-                    <div className="text-left">
-                      <div className="font-medium">{playlist.name}</div>
-                      {playlist.description && (
-                        <div className="text-sm text-muted-foreground">
-                          {playlist.description}
+                    <CardContent className="p-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-medium">{playlist.name}</h4>
+                          {playlist.description && (
+                            <p className="text-sm text-muted-foreground">
+                              {playlist.description}
+                            </p>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </Button>
+                        <Plus className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
+            )}
+          </TabsContent>
 
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => setShowCreateForm(true)}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Create New Playlist
-              </Button>
-            </>
-          ) : (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="playlist-name">Playlist Name</Label>
-                <Input
-                  id="playlist-name"
-                  value={newPlaylistName}
-                  onChange={(e) => setNewPlaylistName(e.target.value)}
-                  placeholder="Enter playlist name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="playlist-description">Description (Optional)</Label>
-                <Textarea
-                  id="playlist-description"
-                  value={newPlaylistDescription}
-                  onChange={(e) => setNewPlaylistDescription(e.target.value)}
-                  placeholder="Enter playlist description"
-                  rows={3}
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  onClick={createPlaylist}
-                  disabled={loading || !newPlaylistName.trim()}
-                  className="flex-1"
-                >
-                  {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  Create Playlist
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowCreateForm(false)}
-                  disabled={loading}
-                >
-                  Cancel
-                </Button>
-              </div>
+          <TabsContent value="new" className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="playlist-name">Playlist Name</Label>
+              <Input
+                id="playlist-name"
+                value={newPlaylistName}
+                onChange={(e) => setNewPlaylistName(e.target.value)}
+                placeholder="Enter playlist name..."
+                onKeyPress={(e) => e.key === 'Enter' && createNewPlaylist()}
+              />
             </div>
-          )}
-        </div>
+            <Button
+              onClick={createNewPlaylist}
+              disabled={!newPlaylistName.trim() || loading}
+              className="w-full"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Create Playlist
+            </Button>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
