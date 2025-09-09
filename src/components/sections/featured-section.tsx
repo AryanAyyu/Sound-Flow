@@ -2,7 +2,12 @@ import React, { useState, useEffect } from "react";
 import { SongCard } from "@/components/ui/song-card";
 import { getFeaturedPlaylists, getNewReleases, SpotifyTrack } from "@/services/spotify-api";
 
-export const FeaturedSection: React.FC = () => {
+interface FeaturedSectionProps {
+  onPlayTrack?: (track: SpotifyTrack) => void;
+  onAddToPlaylist?: (track: SpotifyTrack) => void;
+}
+
+export const FeaturedSection: React.FC<FeaturedSectionProps> = ({ onPlayTrack, onAddToPlaylist }) => {
   const [featuredSongs, setFeaturedSongs] = useState<SpotifyTrack[]>([]);
   const [recentlyPlayed, setRecentlyPlayed] = useState<SpotifyTrack[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,8 +78,8 @@ export const FeaturedSection: React.FC = () => {
                 artwork: track.album.images[0]?.url || '',
                 duration: Math.floor(track.duration_ms / 1000),
               }}
-              onPlay={() => console.log(`Playing ${track.name}`)}
-              onLike={() => console.log(`Liked ${track.name}`)}
+              onPlay={() => onPlayTrack?.(track)}
+              onAddToPlaylist={() => onAddToPlaylist?.(track)}
             />
           ))}
         </div>
@@ -102,8 +107,8 @@ export const FeaturedSection: React.FC = () => {
                 artwork: track.album.images[0]?.url || '',
                 duration: Math.floor(track.duration_ms / 1000),
               }}
-              onPlay={() => console.log(`Playing ${track.name}`)}
-              onLike={() => console.log(`Liked ${track.name}`)}
+              onPlay={() => onPlayTrack?.(track)}
+              onAddToPlaylist={() => onAddToPlaylist?.(track)}
             />
           ))}
         </div>

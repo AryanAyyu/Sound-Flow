@@ -18,6 +18,7 @@ interface SongCardProps {
   isLiked?: boolean;
   onPlay?: () => void;
   onLike?: () => void;
+  onAddToPlaylist?: () => void;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export const SongCard: React.FC<SongCardProps> = ({
   isLiked = false,
   onPlay,
   onLike,
+  onAddToPlaylist,
   className,
 }) => {
   const formatDuration = (duration: number) => {
@@ -86,6 +88,8 @@ export const SongCard: React.FC<SongCardProps> = ({
               variant="ghost"
               size="sm"
               className="text-muted-foreground hover:text-primary h-8 w-8 p-0"
+              onClick={onAddToPlaylist}
+              title="Add to playlist"
             >
               <MoreHorizontal className="w-4 h-4" />
             </Button>

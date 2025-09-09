@@ -157,7 +157,10 @@ const Index = () => {
           ) : (
             <>
               <HeroSection />
-              <FeaturedSection />
+              <FeaturedSection 
+                onPlayTrack={handlePlayTrack}
+                onAddToPlaylist={handleAddToPlaylist}
+              />
             </>
           )}
         </main>
