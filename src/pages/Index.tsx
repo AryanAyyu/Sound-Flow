@@ -8,7 +8,7 @@ import { SearchResults } from "@/components/search/search-results";
 import { PlaylistDialog } from "@/components/playlists/playlist-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
-import { searchYouTubeVideos, YouTubeVideo } from "@/services/youtube-api";
+import { searchSpotifyTracks, SpotifyTrack, formatDuration } from "@/services/spotify-api";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Bell, User, Loader2 } from "lucide-react";
 
@@ -16,14 +16,14 @@ const Index = () => {
   const { user, loading, signOut } = useAuth();
   const { toast } = useToast();
   
-  const [currentTrack, setCurrentTrack] = useState<YouTubeVideo | null>(null);
+  const [currentTrack, setCurrentTrack] = useState<SpotifyTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<YouTubeVideo[]>([]);
+  const [searchResults, setSearchResults] = useState<SpotifyTrack[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [playlistDialogOpen, setPlaylistDialogOpen] = useState(false);
-  const [selectedVideoForPlaylist, setSelectedVideoForPlaylist] = useState<YouTubeVideo | null>(null);
+  const [selectedTrackForPlaylist, setSelectedTrackForPlaylist] = useState<SpotifyTrack | null>(null);
 
   // Redirect to auth if not authenticated
   if (!loading && !user) {
@@ -49,8 +49,8 @@ const Index = () => {
     setShowSearch(true);
     
     try {
-      const result = await searchYouTubeVideos(query);
-      setSearchResults(result.videos);
+      const result = await searchSpotifyTracks(query);
+      setSearchResults(result.tracks);
     } catch (error) {
       console.error('Search error:', error);
       toast({
@@ -63,14 +63,14 @@ const Index = () => {
     }
   };
 
-  const handlePlayVideo = (video: YouTubeVideo) => {
-    setCurrentTrack(video);
+  const handlePlayTrack = (track: SpotifyTrack) => {
+    setCurrentTrack(track);
     setIsPlaying(true);
     setShowSearch(false);
   };
 
-  const handleAddToPlaylist = (video: YouTubeVideo) => {
-    setSelectedVideoForPlaylist(video);
+  const handleAddToPlaylist = (track: SpotifyTrack) => {
+    setSelectedTrackForPlaylist(track);
     setPlaylistDialogOpen(true);
   };
 
@@ -141,9 +141,9 @@ const Index = () => {
                 </Button>
               </div>
               <SearchResults
-                videos={searchResults}
+                tracks={searchResults}
                 loading={searchLoading}
-                onPlayVideo={handlePlayVideo}
+                onPlayTrack={handlePlayTrack}
                 onAddToPlaylist={handleAddToPlaylist}
               />
             </div>
@@ -161,12 +161,12 @@ const Index = () => {
         <MusicPlayer
           currentTrack={{
             id: currentTrack.id,
-            title: currentTrack.title,
-            artist: currentTrack.channelTitle,
-            album: '',
-            artwork: currentTrack.thumbnail,
-            duration: parseInt(currentTrack.duration.replace(':', '')) * 60,
-            src: `https://www.youtube.com/embed/${currentTrack.id}?autoplay=1`,
+            title: currentTrack.name,
+            artist: currentTrack.artists[0]?.name || 'Unknown Artist',
+            album: currentTrack.album.name,
+            artwork: currentTrack.album.images[0]?.url || '',
+            duration: Math.floor(currentTrack.duration_ms / 1000),
+            src: currentTrack.preview_url || '',
           }}
           isPlaying={isPlaying}
           onPlayPause={() => setIsPlaying(!isPlaying)}
@@ -179,7 +179,7 @@ const Index = () => {
       <PlaylistDialog
         open={playlistDialogOpen}
         onOpenChange={setPlaylistDialogOpen}
-        video={selectedVideoForPlaylist}
+        track={selectedTrackForPlaylist}
         onPlaylistCreated={() => {
           // This will be handled by the search component
         }}

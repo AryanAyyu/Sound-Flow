@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth-context';
-import { YouTubeVideo } from '@/services/youtube-api';
+import { SpotifyTrack } from '@/services/spotify-api';
 import { Loader2, Plus } from 'lucide-react';
 
 interface Playlist {
@@ -20,14 +20,14 @@ interface Playlist {
 interface PlaylistDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  video?: YouTubeVideo;
+  track?: SpotifyTrack;
   onPlaylistCreated?: () => void;
 }
 
 export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
   open,
   onOpenChange,
-  video,
+  track,
   onPlaylistCreated,
 }) => {
   const { user } = useAuth();
@@ -97,9 +97,9 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
         description: 'Playlist created successfully',
       });
 
-      // If we have a video, add it to the new playlist
-      if (video) {
-        addVideoToPlaylist(data.id);
+      // If we have a track, add it to the new playlist
+      if (track) {
+        addTrackToPlaylist(data.id);
       }
     } catch (error) {
       console.error('Error creating playlist:', error);
@@ -113,17 +113,17 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
     }
   };
 
-  const addVideoToPlaylist = async (playlistId: string) => {
-    if (!video || !user) return;
+  const addTrackToPlaylist = async (playlistId: string) => {
+    if (!track || !user) return;
 
     setLoading(true);
     try {
-      // Check if video already exists in playlist
+      // Check if track already exists in playlist
       const { data: existing } = await supabase
         .from('playlist_songs')
         .select('id')
         .eq('playlist_id', playlistId)
-        .eq('youtube_id', video.id)
+        .eq('song_id', track.id)
         .single();
 
       if (existing) {
@@ -134,26 +134,15 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
         return;
       }
 
-      // Get the current max position in the playlist
-      const { data: maxPositionData } = await supabase
-        .from('playlist_songs')
-        .select('position')
-        .eq('playlist_id', playlistId)
-        .order('position', { ascending: false })
-        .limit(1);
-
-      const nextPosition = maxPositionData?.[0]?.position + 1 || 0;
-
       const { error } = await supabase
         .from('playlist_songs')
         .insert({
           playlist_id: playlistId,
-          youtube_id: video.id,
-          title: video.title,
-          artist: video.channelTitle,
-          thumbnail_url: video.thumbnail,
-          duration: parseInt(video.duration.replace(':', '')) * 60, // Convert MM:SS to seconds
-          position: nextPosition,
+          song_id: track.id,
+          title: track.name,
+          artist: track.artists.map(a => a.name).join(', '),
+          thumbnail: track.album.images[0]?.url || '',
+          duration: Math.floor(track.duration_ms / 1000).toString(),
         });
 
       if (error) throw error;
@@ -165,7 +154,7 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
 
       onOpenChange(false);
     } catch (error) {
-      console.error('Error adding video to playlist:', error);
+      console.error('Error adding track to playlist:', error);
       toast({
         title: 'Error',
         description: 'Failed to add song to playlist',
@@ -181,7 +170,7 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {video ? `Add "${video.title}" to playlist` : 'Select Playlist'}
+            {track ? `Add "${track.name}" to playlist` : 'Select Playlist'}
           </DialogTitle>
         </DialogHeader>
 
@@ -194,7 +183,7 @@ export const PlaylistDialog: React.FC<PlaylistDialogProps> = ({
                     key={playlist.id}
                     variant="ghost"
                     className="w-full justify-start h-auto p-3"
-                    onClick={() => video && addVideoToPlaylist(playlist.id)}
+                    onClick={() => track && addTrackToPlaylist(playlist.id)}
                     disabled={loading}
                   >
                     <div className="text-left">

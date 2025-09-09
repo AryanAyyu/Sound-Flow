@@ -1,93 +1,53 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { SongCard } from "@/components/ui/song-card";
+import { getFeaturedPlaylists, getNewReleases, SpotifyTrack } from "@/services/spotify-api";
 
 export const FeaturedSection: React.FC = () => {
-  // Mock data for demonstration
-  const featuredSongs = [
-    {
-      id: "1",
-      title: "Blinding Lights",
-      artist: "The Weeknd",
-      album: "After Hours",
-      artwork: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop&crop=center",
-      duration: 200,
-    },
-    {
-      id: "2", 
-      title: "Shape of You",
-      artist: "Ed Sheeran",
-      album: "÷ (Divide)",
-      artwork: "https://images.unsplash.com/photo-1471478331149-c72f17e33c73?w=300&h=300&fit=crop&crop=center",
-      duration: 233,
-    },
-    {
-      id: "3",
-      title: "Someone You Loved",
-      artist: "Lewis Capaldi",
-      album: "Divinely Uninspired",
-      artwork: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=300&h=300&fit=crop&crop=center",
-      duration: 182,
-    },
-    {
-      id: "4",
-      title: "Watermelon Sugar",
-      artist: "Harry Styles",
-      album: "Fine Line",
-      artwork: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop&crop=center",
-      duration: 174,
-    },
-    {
-      id: "5",
-      title: "Bad Guy",
-      artist: "Billie Eilish",
-      album: "When We All Fall Asleep",
-      artwork: "https://images.unsplash.com/photo-1471478331149-c72f17e33c73?w=300&h=300&fit=crop&crop=center",
-      duration: 194,
-    },
-    {
-      id: "6",
-      title: "Circles",
-      artist: "Post Malone",
-      album: "Hollywood's Bleeding",
-      artwork: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=300&h=300&fit=crop&crop=center",
-      duration: 215,
-    },
-  ];
+  const [featuredSongs, setFeaturedSongs] = useState<SpotifyTrack[]>([]);
+  const [recentlyPlayed, setRecentlyPlayed] = useState<SpotifyTrack[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const recentlyPlayed = [
-    {
-      id: "7",
-      title: "Anti-Hero",
-      artist: "Taylor Swift",
-      album: "Midnights",
-      artwork: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop&crop=center",
-      duration: 200,
-    },
-    {
-      id: "8",
-      title: "As It Was",
-      artist: "Harry Styles", 
-      album: "Harry's House",
-      artwork: "https://images.unsplash.com/photo-1471478331149-c72f17e33c73?w=300&h=300&fit=crop&crop=center",
-      duration: 167,
-    },
-    {
-      id: "9",
-      title: "Heat Waves",
-      artist: "Glass Animals",
-      album: "Dreamland",
-      artwork: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=300&h=300&fit=crop&crop=center",
-      duration: 238,
-    },
-    {
-      id: "10",
-      title: "Good 4 U",
-      artist: "Olivia Rodrigo",
-      album: "Sour",
-      artwork: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop&crop=center",
-      duration: 178,
-    },
-  ];
+  useEffect(() => {
+    const loadSpotifyData = async () => {
+      try {
+        const [featured, newReleases] = await Promise.all([
+          getFeaturedPlaylists(),
+          getNewReleases()
+        ]);
+        
+        setFeaturedSongs(featured.slice(0, 6));
+        setRecentlyPlayed(newReleases.slice(0, 4));
+      } catch (error) {
+        console.error('Error loading Spotify data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadSpotifyData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <section>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-foreground">Featured This Week</h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="aspect-square bg-muted rounded-lg mb-3"></div>
+                <div className="h-4 bg-muted rounded mb-2"></div>
+                <div className="h-3 bg-muted rounded w-2/3"></div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
 
   return (
     <div className="space-y-8">
@@ -102,12 +62,19 @@ export const FeaturedSection: React.FC = () => {
           </button>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {featuredSongs.map((song) => (
+          {featuredSongs.map((track) => (
             <SongCard
-              key={song.id}
-              song={song}
-              onPlay={() => console.log(`Playing ${song.title}`)}
-              onLike={() => console.log(`Liked ${song.title}`)}
+              key={track.id}
+              song={{
+                id: track.id,
+                title: track.name,
+                artist: track.artists[0]?.name || 'Unknown Artist',
+                album: track.album.name,
+                artwork: track.album.images[0]?.url || '',
+                duration: Math.floor(track.duration_ms / 1000),
+              }}
+              onPlay={() => console.log(`Playing ${track.name}`)}
+              onLike={() => console.log(`Liked ${track.name}`)}
             />
           ))}
         </div>
@@ -124,12 +91,19 @@ export const FeaturedSection: React.FC = () => {
           </button>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {recentlyPlayed.map((song) => (
+          {recentlyPlayed.map((track) => (
             <SongCard
-              key={song.id}
-              song={song}
-              onPlay={() => console.log(`Playing ${song.title}`)}
-              onLike={() => console.log(`Liked ${song.title}`)}
+              key={track.id}
+              song={{
+                id: track.id,
+                title: track.name,
+                artist: track.artists[0]?.name || 'Unknown Artist',
+                album: track.album.name,
+                artwork: track.album.images[0]?.url || '',
+                duration: Math.floor(track.duration_ms / 1000),
+              }}
+              onPlay={() => console.log(`Playing ${track.name}`)}
+              onLike={() => console.log(`Liked ${track.name}`)}
             />
           ))}
         </div>
